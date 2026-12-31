@@ -4,9 +4,19 @@
 
 **[Launch the live simulator ↗](https://ahsan-ds.github.io/RescueRover-AI/)** &nbsp; · &nbsp; [Download ZIP](https://github.com/ahsan-ds/RescueRover-AI/archive/refs/heads/main.zip) &nbsp; · &nbsp; [How it works](#how-it-works) &nbsp; · &nbsp; [Test results](#test-results)
 
-A simulated rescue rover must reach a marked survivor and bring them back to base. Place rubble across its route while it moves. Can it still get home? Compare two classical AI search algorithms on the same map and see how much of the grid each explores.
+**Ahsan Shahid** · Robotics semester project · Browser simulation
 
-**Robotics semester project** &nbsp; / &nbsp; 4 scenarios &nbsp; / &nbsp; 17 × 11 grid &nbsp; / &nbsp; Runs offline
+A rover leaves its base, picks up a survivor and brings them home. A wall can appear on the way back. What should the rover do if the route it took a moment ago is blocked?
+
+In RescueRover, you can block a corridor mid-rescue and watch the rover find another way home. The survivor’s location is known. The rover chooses where to move, checks the next cell and plans again when the map changes.
+
+## The rescue mission
+
+- The mission has two parts. Reaching the survivor changes the destination to the base. Only the return trip completes the rescue.
+- Four maps let you try an open field, warehouse aisles, a hospital and a collapsed block. You can move the starting points and draw obstacles during a run.
+- The dashboard shows which cells BFS and A* checked. A separate Python program checks the routes against Dijkstra’s algorithm.
+
+**Project question** · If two planners find equally short routes, how much of the map does each have to examine? The [results below](#test-results) show why the answer depends on the layout.
 
 ## Try a one-minute mission
 
@@ -63,7 +73,17 @@ Both planners return a shortest path for a fixed layout under these rules. They 
 
 ### Code map
 
-The simulation lives in [index.html](index.html). HTML defines the controls, CSS adapts the layout, JavaScript handles decisions and SVG draws the grid.
+Keep the files together when running the demo offline. Only the development checks need Node.js or Python.
+
+| File | What it does |
+|---|---|
+| [index.html](index.html) | HTML defines the buttons, counters and SVG map area. |
+| [styles.css](styles.css) | CSS lays out the map and control panel on different screen sizes. |
+| [rover.js](rover.js) | JavaScript chooses paths, moves the rover and draws the map. |
+| [tests.js](tests.js) | Node.js runs the movement, search and interface tests. |
+| [verify_routes.py](verify_routes.py) | Python independently computes the shortest distances on the four maps. |
+
+### Inside the rover
 
 | Responsibility | Functions and data |
 |---|---|
@@ -72,6 +92,13 @@ The simulation lives in [index.html](index.html). HTML defines the controls, CSS
 | Comparison | `compare()` runs both searches on the same snapshot. `plan()` selects a route and stops movement if none exists. |
 | Mission | `mission()` creates state. `target()` selects survivor or base. `advance()` checks the next cell and updates position, trail, pickup and completion. |
 | Interaction | `edit()` replans after an edit. `tick()` advances the mission. `render()`, `paint()` and `clock()` update the interface. |
+
+## Limitations and next experiments
+
+- **Known map and single target.** A sensor simulator could reveal unknown cells as the rover moves. Multiple survivors would require choosing a rescue order.
+- **Equal movement costs.** Give rubble a cost and compare A\* against Dijkstra’s algorithm for minimum-cost routes.
+- **Small grid.** Replace repeated sorting with a priority queue, then benchmark planning time and expanded cells separately on larger grids.
+- **Ideal motion.** A physical rover would need localization, clearance checks, sensors, motor control and independent safety testing. This classroom simulation assumes exact movement.
 
 ## Test results
 
@@ -112,17 +139,24 @@ node tests.js --ui
 | 100 generated grids | Seed 42, 28% wall probability for each cell except the start and goal. Planners agreed on path length or no route. Returned paths avoided walls and used adjacent cells | Pass |
 | UI checks with jsdom | 187 cells, step, playback, pause, reset, mission completion, editing, blocked state, undo, moving base and replanning | Pass |
 
-The generated-grid test cross-checks two planners that share code. It supplements the known-distance and boundary checks. It cannot establish correctness for every possible map.
+### Independent route check
 
-## Limitations and next experiments
+BFS and A* share some code. If both make the same mistake, comparing them alone could miss it. The Python checker reads the maps and paths from the JavaScript program through Node.js. It builds its own list of legal moves and calculates the shortest distance with Dijkstra’s algorithm.
 
-- **Known map and single target.** A sensor simulator could reveal unknown cells as the rover moves. Multiple survivors would require choosing a rescue order.
-- **Equal movement costs.** Give rubble a cost and compare A\* against Dijkstra’s algorithm for minimum-cost routes.
-- **Small grid.** Replace repeated sorting with a priority queue, then benchmark planning time and expanded cells separately on larger grids.
-- **Ideal motion.** A physical rover would need localization, clearance checks, sensors, motor control and independent safety testing. This classroom simulation assumes exact movement.
+```sh
+python verify_routes.py
+```
 
-## Source and license
+**16 of 16 routes passed** with Python 3.12.16 and Node.js v24.24.0. The check covered four maps, two directions and two planners. It verified the endpoints, distance, walls and each move between cells. This result applies to the four presets. The 100 generated maps above were checked separately in JavaScript.
 
-The BFS, A\* and path reconstruction logic was adapted from [yingchaotw/micromouse-sim](https://github.com/yingchaotw/micromouse-sim) under the [MIT license](LICENSE). The original copyright notice is preserved.
+## Original project and research credits
 
-This adaptation adds a two-leg rescue mission, four rescue maps, an editable SVG dashboard, obstacle-triggered replanning, a side-by-side planner comparison and reproducible tests. AI tools assisted with coding, test design and documentation.
+**Original simulator** · [Micromouse Simulator by yingchaotw](https://github.com/yingchaotw/micromouse-sim). RescueRover adapts the [BFS](https://github.com/yingchaotw/micromouse-sim/blob/main/js/algos/bfs.js) and [A*](https://github.com/yingchaotw/micromouse-sim/blob/main/js/algos/astar.js) search and path reconstruction logic. Copyright © 2025 yingchao. The original [MIT license](LICENSE) is included.
+
+**Research behind the algorithms**
+
+- E. F. Moore (1959). *The Shortest Path Through a Maze*. An early account of breadth-first search for maze routing.
+- Peter E. Hart, Nils J. Nilsson and Bertram Raphael (1968). [A Formal Basis for the Heuristic Determination of Minimum Cost Paths](https://doi.org/10.1109/TSSC.1968.300136). The basis for A* search.
+- Edsger W. Dijkstra (1959). [A Note on Two Problems in Connexion with Graphs](https://doi.org/10.1007/BF01386390). The shortest-path method used in the Python check.
+
+The rescue scenarios, dashboard and test results above are specific to this project. AI tools assisted with implementation, testing and writing.
