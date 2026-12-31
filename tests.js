@@ -1,11 +1,9 @@
 // Optional developer checks. Run with "node tests.js" from this folder.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const vm = require('node:vm');
 const html = fs.readFileSync(__dirname+'/index.html','utf8');
-const code = html.split('<script id="planner">')[1].split('</script>')[0];
-const {plans,layout,mission,compare,advance,neighbours,search,COLS,ROWS} =
-  vm.runInNewContext(code+'\n;({plans,layout,mission,compare,advance,neighbours,search,COLS,ROWS})');
+const source = fs.readFileSync(__dirname+'/rover.js','utf8');
+const {plans,layout,mission,compare,advance,neighbours,search,COLS,ROWS} = require('./rover.js');
 for(const name of Object.keys(plans)) {
   assert.equal(plans[name].length,ROWS);
   assert.ok(plans[name].every(row=>row.length===COLS));
@@ -64,7 +62,7 @@ console.log('PASS — round trips, blocked routes, detours, borders and 100 gene
 // Optional headless UI checks (npm install --no-save jsdom@26).
 if (process.argv.includes('--ui')) {
   const {JSDOM}=require('jsdom');
-  const {window:w}=new JSDOM(html,{runScripts:'dangerously'});
+  const {window:w}=new JSDOM(html.replace('<script src="rover.js"></script>', () => '<script>'+source+'</script>'),{runScripts:'dangerously',beforeParse(win){const schedule=win.setInterval.bind(win);win.setInterval=(fn,ms)=>{if(ms===400)win.dispatchTick=fn;return schedule(fn,ms)};}});
   const el=id=>w.document.getElementById(id),c=id=>el(id).click(),txt=id=>el(id).textContent;
   const add=i=>w.document.querySelector('[data-id="'+i+'"]').dispatchEvent(new w.MouseEvent('pointerdown',{bubbles:true,button:0}));
   assert.equal(w.document.querySelectorAll('.cell').length,187);
@@ -77,6 +75,6 @@ if (process.argv.includes('--ui')) {
   add(85);add(69);add(103);assert.equal(txt('status'),'No route');assert.ok(el('go').disabled);
   c('undo');assert.equal(txt('status'),'Ready');c('reset');
   w.document.querySelector('[data-tool=base]').click();add(7);assert.ok(w.document.querySelector('[data-id="7"]').getAttribute('aria-label').includes('rover'));
-  s.value='Warehouse';s.onchange();c('go');add(19);assert.equal(txt('status'),'In motion');w.tick();assert.equal(txt('moves'),'1');c('go');assert.equal(txt('status'),'Paused');
+  s.value='Warehouse';s.onchange();c('go');add(19);assert.equal(txt('status'),'In motion');w.dispatchTick();assert.equal(txt('moves'),'1');c('go');assert.equal(txt('status'),'Paused');
   console.log('UI checks passed');w.close();
 }
