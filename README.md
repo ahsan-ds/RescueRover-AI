@@ -4,7 +4,7 @@
 
 **[Launch the live simulator ↗](https://ahsan-ds.github.io/RescueRover-AI/)** &nbsp; · &nbsp; [Download ZIP](https://github.com/ahsan-ds/RescueRover-AI/archive/refs/heads/main.zip) &nbsp; · &nbsp; [How it works](#how-it-works) &nbsp; · &nbsp; [Test results](#test-results)
 
-**Ahsan Shahid** · Robotics semester project · Browser simulation
+**Name**:**Ahsan Shahid** · **Roll No:**:**F23BARIN1E02107** Robotics 7th semester project · Browser simulation
 
 A rover leaves its base, picks up a survivor and brings them home. A wall can appear on the way back. What should the rover do if the route it took a moment ago is blocked?
 
